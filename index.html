@@ -2737,7 +2737,7 @@
 
       const selId = state.selectedCountryId;
       const zoomScale = state.vb[2] / 1200;
-      const strokeW = Math.max(0.35, 0.7 * Math.pow(zoomScale, 0.55));
+      const strokeW = Math.max(0.15, 0.8 * zoomScale);
       const { explicit, blocLinks } = getAllConnections(selId);
 
       // 1) Draw all 174 real vector country polygons colored by active Choropleth Mode
@@ -2754,7 +2754,7 @@
       }).join('');
 
       // 2) Draw 30 Island / Microstate / Hub Pins (HK, SG, MO, etc.)
-      const pinR = Math.max(2.6, 5.2 * Math.pow(zoomScale, 0.55));
+      const pinR = Math.max(1.1, 4.4 * zoomScale);
       pLayer.innerHTML = COUNTRIES.filter(c => c.isPin).map(c => {
         const hi = isHighlighted(c);
         if (hi) visCount++;
@@ -2801,7 +2801,7 @@
 
       // 3) Trade Corridors Layer
       if (state.ovTrade) {
-        const rsw = 2.6 * Math.pow(zoomScale, 0.55);
+        const rsw = Math.max(0.6, 2.4 * zoomScale);
         tLayer.innerHTML = TRADE_ROUTES.map(tr =>
           `<path class="route-path" data-route="${tr.id}" d="${tr.path}" stroke="${tr.color}" stroke-width="${rsw.toFixed(2)}" stroke-dasharray="${tr.dash}" stroke-linecap="round" opacity="0.9" />`
         ).join('');
@@ -2836,7 +2836,7 @@
         const dist = Math.hypot(c2.x - c1.x, c2.y - c1.y);
         const mx = (c1.x + c2.x) / 2;
         const my = (c1.y + c2.y) / 2 - Math.min(76, dist * 0.17);
-        const sw = cfg.width * Math.pow(zoomScale, 0.55) * (r.primary ? 1.15 : 0.8);
+        const sw = Math.max(0.4, cfg.width * zoomScale * (r.primary ? 1.15 : 0.8));
         const op = r.primary ? 0.92 : (state.showAllArcs ? 0.34 : 0.62);
         return `<path class="arc-line" data-arc="${idx}" d="M ${c1.x} ${c1.y} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${c2.x} ${c2.y}" stroke="${cfg.color}" stroke-width="${sw.toFixed(2)}" stroke-dasharray="${cfg.dash}" opacity="${op}" />`;
       }).join('');
@@ -2856,27 +2856,65 @@
         });
       });
 
-      // 5) Hotspots (Chokepoints + Conflict Flashpoints)
+      // 5) Hotspots (Chokepoints + Conflict Flashpoints) — also register their label boxes for collision avoidance
       let hsHtml = '';
-      const fSize = Math.max(6, 10.5 * Math.pow(zoomScale, 0.58));
+      const placedBoxes = [];
+      function estimateTextBox(text, cx, cy, fz) {
+        let units = 0;
+        for (const ch of text) units += (ch.charCodeAt(0) > 255 ? 1.05 : 0.62);
+        const w = Math.max(fz * 1.6, units * fz);
+        const h = fz * 1.28;
+        const padX = fz * 0.45;
+        const padY = fz * 0.28;
+        return { x1: cx - w / 2 - padX, x2: cx + w / 2 + padX, y1: cy - h * 0.82 - padY, y2: cy + h * 0.25 + padY };
+      }
+      function collides(box) {
+        for (const b of placedBoxes) {
+          if (box.x1 < b.x2 && box.x2 > b.x1 && box.y1 < b.y2 && box.y2 > b.y1) return true;
+        }
+        return false;
+      }
+
+      const fSize = Math.max(1.6, 11.2 * zoomScale);
+      const [vx, vy, vw, vh] = state.vb;
+      const inView = (x, y) => x >= vx - vw * 0.05 && x <= vx + vw * 1.05 && y >= vy - vh * 0.05 && y <= vy + vh * 1.05;
+
       if (state.ovTrade) {
-        const dS = Math.max(4.5, 7.5 * Math.pow(zoomScale, 0.55));
-        hsHtml += CHOKEPOINTS.map(cp => `
-          <g class="map-hotspot" data-cp="${cp.id}">
-            <polygon points="${cp.xy[0]},${cp.xy[1]-dS} ${cp.xy[0]+dS},${cp.xy[1]} ${cp.xy[0]},${cp.xy[1]+dS} ${cp.xy[0]-dS},${cp.xy[1]}" fill="#f59e0b" stroke="#000" stroke-width="1" />
-            <text x="${cp.xy[0]}" y="${cp.xy[1]-dS-2.5}" text-anchor="middle" font-size="${fSize.toFixed(1)}" font-weight="700" fill="var(--foreground)">${t(cp.label)}</text>
-          </g>
-        `).join('');
+        const dS = Math.max(1.4, 6.2 * zoomScale);
+        hsHtml += CHOKEPOINTS.map(cp => {
+          const ly = cp.xy[1] - dS - fSize * 0.35;
+          const lbl = t(cp.label);
+          let showTxt = false;
+          if (inView(cp.xy[0], cp.xy[1])) {
+            const box = estimateTextBox(lbl, cp.xy[0], ly, fSize);
+            if (!collides(box)) { placedBoxes.push(box); showTxt = true; }
+          }
+          return `
+            <g class="map-hotspot" data-cp="${cp.id}">
+              <polygon points="${cp.xy[0]},${cp.xy[1]-dS} ${cp.xy[0]+dS},${cp.xy[1]} ${cp.xy[0]},${cp.xy[1]+dS} ${cp.xy[0]-dS},${cp.xy[1]}" fill="#f59e0b" stroke="#000" stroke-width="${(0.8 * zoomScale).toFixed(2)}" />
+              ${showTxt ? `<text x="${cp.xy[0]}" y="${ly.toFixed(2)}" text-anchor="middle" font-size="${fSize.toFixed(2)}" font-weight="700" fill="var(--foreground)" stroke="var(--background)" stroke-width="${(fSize * 0.28).toFixed(2)}" paint-order="stroke">${lbl}</text>` : ''}
+            </g>
+          `;
+        }).join('');
       }
       if (state.ovConflict) {
-        const tri = Math.max(4.5, 7.5 * Math.pow(zoomScale, 0.55));
-        hsHtml += FLASHPOINTS.map(fp => `
-          <g class="map-hotspot" data-fp="${fp.id}">
-            <circle class="pulse-ring" cx="${fp.xy[0]}" cy="${fp.xy[1]}" r="${(tri * 1.4).toFixed(1)}" fill="none" stroke="#ef4444" stroke-width="1.5" />
-            <polygon points="${fp.xy[0]},${fp.xy[1]-tri} ${fp.xy[0]+tri},${fp.xy[1]+tri*0.85} ${fp.xy[0]-tri},${fp.xy[1]+tri*0.85}" fill="#ef4444" stroke="#fff" stroke-width="1" />
-            <text x="${fp.xy[0]}" y="${fp.xy[1]-tri-2.5}" text-anchor="middle" font-size="${fSize.toFixed(1)}" font-weight="700" fill="#ef4444">${t(fp.label)}</text>
-          </g>
-        `).join('');
+        const tri = Math.max(1.4, 6.4 * zoomScale);
+        hsHtml += FLASHPOINTS.map(fp => {
+          const ly = fp.xy[1] - tri - fSize * 0.35;
+          const lbl = t(fp.label);
+          let showTxt = false;
+          if (inView(fp.xy[0], fp.xy[1])) {
+            const box = estimateTextBox(lbl, fp.xy[0], ly, fSize);
+            if (!collides(box)) { placedBoxes.push(box); showTxt = true; }
+          }
+          return `
+            <g class="map-hotspot" data-fp="${fp.id}">
+              <circle class="pulse-ring" cx="${fp.xy[0]}" cy="${fp.xy[1]}" r="${(tri * 1.4).toFixed(2)}" fill="none" stroke="#ef4444" stroke-width="${(1.2 * zoomScale).toFixed(2)}" />
+              <polygon points="${fp.xy[0]},${fp.xy[1]-tri} ${fp.xy[0]+tri},${fp.xy[1]+tri*0.85} ${fp.xy[0]-tri},${fp.xy[1]+tri*0.85}" fill="#ef4444" stroke="#fff" stroke-width="${(0.8 * zoomScale).toFixed(2)}" />
+              ${showTxt ? `<text x="${fp.xy[0]}" y="${ly.toFixed(2)}" text-anchor="middle" font-size="${fSize.toFixed(2)}" font-weight="700" fill="#ef4444" stroke="var(--background)" stroke-width="${(fSize * 0.28).toFixed(2)}" paint-order="stroke">${lbl}</text>` : ''}
+            </g>
+          `;
+        }).join('');
       }
       hLayer.innerHTML = hsHtml;
 
@@ -2891,20 +2929,46 @@
         showInspector(t(['Conflict Flashpoint','衝突熱點']), t(fp.title), t(fp.body), t(fp.meta), t(fp.source));
       }));
 
-      // 6) Crisp Dynamic Country Labels (selected + major hubs at world zoom, ALL visible when zoomed in!)
+      // 6) Constant Screen-Size Labels with 2D Bounding-Box Collision Avoidance (Zero Overlaps at Any Zoom!)
       if (state.showLabels) {
-        const majorWorld = new Set(['US','CA','MX','BR','AR','GB','FR','DE','PL','UA','RU','TR','SA','EG','SD','NG','ZA','IN','CN','HK','JP','KR','VN','TH','ID','AU','SG']);
-        const lblSize = Math.max(5.5, 10 * Math.pow(zoomScale, 0.58));
-        lLayer.innerHTML = COUNTRIES.filter(c => {
-          if (c.id === selId) return true;
-          if (!isHighlighted(c)) return false;
-          if (zoomScale < 0.36) return true;
-          if (zoomScale < 0.58) return c.isDeep || c.pop > 15000000;
-          return majorWorld.has(c.id);
-        }).map(c => {
+        const lblSize = Math.max(1.6, 11.0 * zoomScale);
+        const candidates = COUNTRIES
+          .filter(c => (c.id === selId || isHighlighted(c)) && inView(c.x, c.y))
+          .sort((a, b) => {
+            if (a.id === selId) return -1;
+            if (b.id === selId) return 1;
+            if (a.isDeep !== b.isDeep) return a.isDeep ? -1 : 1;
+            return (b.pop || 0) - (a.pop || 0);
+          });
+
+        const labelEls = [];
+        for (const c of candidates) {
           const isSel = c.id === selId;
-          return `<text x="${c.x}" y="${c.y + (c.isPin ? -pinR - 2 : 3)}" text-anchor="middle" font-size="${(isSel ? lblSize * 1.15 : lblSize).toFixed(1)}" font-weight="${isSel ? '800' : '600'}" fill="var(--foreground)" stroke="var(--background)" stroke-width="${(lblSize * 0.24).toFixed(2)}" paint-order="stroke">${t(c.name)}</text>`;
-        }).join('');
+          const fz = isSel ? lblSize * 1.15 : lblSize;
+          const text = t(c.name);
+          const baseY = c.y + (c.isPin ? -pinR - fz * 0.35 : fz * 0.35);
+          const offsets = c.isPin
+            ? [[0, 0], [0, pinR * 2 + fz * 1.25], [pinR + fz * 1.6, fz * 0.35]]
+            : [[0, 0], [0, -fz * 1.15], [0, fz * 1.15]];
+
+          let chosen = null;
+          for (const [ox, oy] of offsets) {
+            const tx = c.x + ox;
+            const ty = baseY + oy;
+            const box = estimateTextBox(text, tx, ty, fz);
+            if (isSel || !collides(box)) {
+              placedBoxes.push(box);
+              chosen = { tx, ty };
+              break;
+            }
+          }
+          if (chosen) {
+            labelEls.push(
+              `<text x="${chosen.tx.toFixed(2)}" y="${chosen.ty.toFixed(2)}" text-anchor="middle" font-size="${fz.toFixed(2)}" font-weight="${isSel ? '800' : '600'}" fill="var(--foreground)" stroke="var(--background)" stroke-width="${(fz * 0.28).toFixed(2)}" paint-order="stroke">${text}</text>`
+            );
+          }
+        }
+        lLayer.innerHTML = labelEls.join('');
       } else {
         lLayer.innerHTML = '';
       }
@@ -3180,8 +3244,8 @@
       state.activeCamera = '';
       applyViewBox();
     });
-    viewport.addEventListener('pointerup', () => { dragging = false; viewport.classList.remove('dragging'); });
-    viewport.addEventListener('pointercancel', () => { dragging = false; viewport.classList.remove('dragging'); });
+    viewport.addEventListener('pointerup', () => { if (dragging) { dragging = false; viewport.classList.remove('dragging'); renderMap(); } });
+    viewport.addEventListener('pointercancel', () => { if (dragging) { dragging = false; viewport.classList.remove('dragging'); renderMap(); } });
 
     viewport.addEventListener('wheel', e => {
       e.preventDefault();
