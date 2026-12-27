@@ -155,6 +155,7 @@
               <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 gap-0.5" id="colorModeBar"></div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
+              <span id="zoomBadge" class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--foreground)] font-mono text-xs">1.0×</span>
               <button id="zoomInBtn" type="button" class="px-2 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] font-mono font-bold">+</button>
               <button id="zoomOutBtn" type="button" class="px-2 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] font-mono font-bold">&minus;</button>
               <label class="flex items-center gap-1 text-xs text-[var(--muted-foreground)] cursor-pointer select-none ml-1">
@@ -220,9 +221,12 @@
             <g id="pinsLayer"></g>
             <!-- Layer 5: Chokepoints & Conflict Flashpoints -->
             <g id="hotspotsLayer"></g>
-            <!-- Layer 6: Dynamic Country Name Labels -->
+            <!-- Layer 6: Kept empty (labels now rendered in crisp screen-space HTML overlay to prevent SVG zoom-clamping overlap!) -->
             <g id="labelsLayer" pointer-events="none"></g>
           </svg>
+
+          <!-- Screen-Space HTML Labels Layer (Google Maps-style constant 11px CSS text, zero overlap at any zoom!) -->
+          <div id="htmlLabelsLayer" class="pointer-events-none absolute inset-0 overflow-hidden z-10"></div>
 
           <!-- Hover Quick Tooltip -->
           <div id="hoverTip" class="hidden pointer-events-none absolute top-3 right-3 bg-[var(--card)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 shadow-md text-xs z-20 max-w-xs"></div>
@@ -263,7 +267,10 @@
                 <span id="dossierRegion" class="text-xs text-[var(--muted-foreground)]"></span>
                 <span id="dossierTierBadge" class="text-xs px-1.5 py-0.5 rounded font-semibold"></span>
               </div>
-              <h2 id="dossierName" class="text-lg font-bold text-[var(--foreground)] mt-1"></h2>
+              <div class="flex items-center gap-2 mt-1 flex-wrap">
+                <h2 id="dossierName" class="text-lg font-bold text-[var(--foreground)]"></h2>
+                <button id="locateBtn" type="button" class="px-2 py-0.5 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--primary)]">⌖</button>
+              </div>
             </div>
             <span id="dossierPolBadge" class="text-xs px-2 py-1 rounded-md font-semibold shrink-0 text-right"></span>
           </div>
@@ -2106,6 +2113,36 @@
         actions:[
           { ti:['Post-Nov 2026 Coalition Formation','2026年11月大選後組閣談判'], de:['Navigates MMP coalition arithmetic while focusing on export-led recovery and living costs.','大選後協調聯合政府運作，聚焦出口復甦與民生。'], sr:['NZ Parliament / Straits Times (Nov 2026)','新西蘭國會／海峽時報'] }
         ]
+      },
+      {
+        id:'CU', x:340.1, y:255.0, blocs:['OAS (Suspended)','CELAC'], cLevel:'flashpoint',
+        name:['Cuba','古巴'], region:['Caribbean','加勒比海'], system:['Single-Party Socialist Republic','一黨執政社會主義共和國'],
+        party:['Communist Party of Cuba (PCC)','古巴共產黨（PCC）'], leader:['Miguel Díaz-Canel (President & First Secretary)','米格爾・迪亞斯-卡內爾（國家主席兼第一書記）'],
+        issues:['forever_wars','cost_of_living','ukraine_war'],
+        poll:{ avail:false, metric:['No Independent Multi-Party Voting Polling','無獨立多黨投票民調'],
+          source:['Constitutional Framework / UK Parliament / PBS (Late 2026)','憲制框架／英國國會／PBS（2026年底）'],
+          note:['Cuba is a single-party socialist state without opposition parties or independent electoral polling; acute nationwide blackouts and shortages dominate daily public hardship.','古巴為一黨社會主義國家，無反對黨及獨立選舉民調；全國性大停電與物資短缺主導民生困境。']
+        },
+        parties:[
+          { n:['Communist Party of Cuba — PCC (Díaz-Canel)','古巴共產黨 PCC（迪亞斯-卡內爾）'], r:['Sole Governing Party','唯一執政黨'], s:['Single-Party Socialist / Anti-Embargo Sovereignty','一黨社會主義／反封鎖主權派'],
+            st:{ cost_of_living:['Blames intensified U.S. sanctions and fuel blockade for ~12% 2026 GDP contraction and chronic blackouts; vows not to surrender sovereignty.','歸咎美國升級制裁與石油封鎖導致 2026 年 GDP 預計萎縮約 12% 及大停電，宣示絕不屈服。'],
+                 forever_wars:['Seeks emergency energy and diplomatic backing from Russia, China, and Latin American partners amid late-Dec 2026 U.S. military pressure.','面對 2026 年底美軍壓力，向俄羅斯、中國及拉美夥伴尋求緊急能源與外交支援。'] } }
+        ],
+        trade:{
+          exp:['Nickel/cobalt, refined medical/biotech services, cigars, rum, sugar, tourism (depressed)','鎳／鈷礦、醫療生物科技服務、雪茄、朗姆酒、蔗糖、旅遊（受創）'],
+          imp:['Crude oil & refined fuel (severely blockaded), wheat/rice/food, machinery, solar panels','原油與成品油（遭嚴重封鎖）、糧食、機械、太陽能板'],
+          partners:['China, Russia, Spain, Mexico, Canada, Venezuela (oil cut off in 2026)','中國、俄羅斯、西班牙、墨西哥、加拿大、委內瑞拉（2026 油運中斷）'],
+          pacts:['ALBA, CELAC, BRICS Partner outreach (under comprehensive U.S. embargo)','美洲玻利瓦爾聯盟、拉共體（處於美國全面禁運下）'],
+          risk:['Sweeping May 2026 U.S. executive order penalizing foreign banks/shippers dealing with Cuba triggered severe oil shortages and ~12% GDP drop.','2026 年 5 月美國擴大行政命令懲罰涉古外資銀行與航運商，引爆嚴重油荒與約 12% 經濟收縮。'],
+          hk:['Classic case study of secondary sanctions & maritime energy blockades—shows how U.S. financial/shipping penalties affect third-country trade and Hong Kong compliance teams.','次級制裁與海運能源封鎖的極端個案，凸顯美國金融及航運懲罰對第三方貿易與香港合規團隊的警示。']
+        },
+        conflict:{
+          details:['Escalated U.S.–Cuba confrontation in late December 2026 following U.S. naval/aerial repositioning near Florida and sweeping financial/energy sanctions.','2026 年 12 月底美古軍事對峙升溫，美方在佛州周邊重新部署軍力並實施嚴厲能源金融封鎖。'],
+          cost:['Repeated 30+ hour nationwide power blackouts disrupting hospitals, water supply, factories, and transport across the island.','全國反覆爆發逾 30 小時大停電，重創醫院、供水、工廠與交通。']
+        },
+        actions:[
+          { ti:['Late-Dec 2026 Energy Siege & U.S. Tensions','2026年12月底能源圍堵與美古緊張'], de:['Severe oil blockade after Venezuela/Mexico supply cuts drove nationwide blackouts and late-Dec military standoff warnings.','委內瑞拉與墨西哥油源中斷引爆全國停電及 12 月底軍事威懾危機。'], sr:['PBS / The Hindu / Clash Report (Dec 2026)','PBS／印度教徒報／Clash Report'] }
+        ]
       }
     ];
 
@@ -2163,6 +2200,10 @@
       { a:'CN', b:'BR', type:'partner', note:['BRICS+ & massive soybean/iron-ore/EV trade corridor','金磚 BRICS+ 及巨額大豆鐵礦與電動車貿易'] },
       { a:'CN', b:'CL', type:'partner', note:['Top copper & lithium trade corridor (China–Chile FTA)','頭號銅鋰資源貿易走廊（中智自貿）'] },
       { a:'CN', b:'RU', type:'partner', note:['Strategic diplomatic & energy trade partnership','戰略外交與能源貿易夥伴'] },
+      { a:'CU', b:'RU', type:'partner', note:['Energy & diplomatic lifeline amid 2026 U.S. fuel blockade','2026 年美國石油封鎖下的能源與外交支援夥伴'] },
+      { a:'CU', b:'CN', type:'partner', note:['Major trade, solar/grid hardware & diplomatic partner','主要貿易、太陽能電網設備及外交夥伴'] },
+      { a:'CU', b:'MX', type:'partner', note:['Regional neighbor & diplomatic bridge navigating U.S. oil sanctions','區域鄰國與外交橋樑，受美方能源制裁牽動'] },
+      { a:'CU', b:'VE', type:'partner', note:['Historic oil-for-services alliance severely disrupted in 2026','傳統石油換服務同盟，2026 年油運遭嚴重切斷'] },
       { a:'CN', b:'ET', type:'partner', note:['BRICS+ & flagship African BRI railway/industrial partner','金磚 BRICS+ 與非洲一帶一路鐵路工業夥伴'] },
       { a:'HK', b:'VN', type:'partner', note:['Fast-growing ASEAN electronics & trade-finance link (HKTDC)','高速增長的港越電子轉口與貿易融資走廊'] },
       { a:'HK', b:'TH', type:'partner', note:['Key ASEAN manufacturing, trade & tourism partner (HKTDC)','東盟重點製造、貿易與旅遊夥伴'] },
@@ -2336,6 +2377,7 @@
       { id: 'south_asia', label: ['South Asia', '南亞'], vb: [770, 185, 210, 195] },
       { id: 'mena', label: ['Middle East & Africa', '中東與非洲'], vb: [500, 175, 340, 330] },
       { id: 'europe', label: ['Europe', '歐洲'], vb: [520, 45, 240, 175] },
+      { id: 'caribbean', label: ['Caribbean / Cuba', '加勒比／古巴'], vb: [245, 200, 200, 130] },
       { id: 'americas', label: ['Americas', '美洲'], vb: [55, 30, 405, 515] }
     ];
 
@@ -2565,20 +2607,45 @@
 
     function applyViewBox() {
       const [x, y, w, h] = state.vb;
-      document.getElementById('worldMap').setAttribute('viewBox', `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
+      document.getElementById('worldMap').setAttribute('viewBox', `${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);
+      const zBadge = document.getElementById('zoomBadge');
+      if (zBadge) zBadge.textContent = `${(1200 / w).toFixed(1)}×`;
     }
 
     function zoomBy(factor, cxFrac = 0.5, cyFrac = 0.5) {
       let [x, y, w, h] = state.vb;
-      const nw = Math.max(170, Math.min(1200, w * factor));
+      const nw = Math.max(50, Math.min(1200, w * factor));
       const nh = nw * (580 / 1200);
       x = Math.max(0, Math.min(1200 - nw, x + (w - nw) * cxFrac));
       y = Math.max(0, Math.min(580 - nh, y + (h - nh) * cyFrac));
       state.vb = [x, y, nw, nh];
       state.activeCamera = '';
       applyViewBox();
+      scheduleMapRefresh();
+    }
+
+    function flyToCountry(cid) {
+      const c = byId[cid];
+      if (!c) return;
+      const nw = c.isPin ? 140 : 220;
+      const nh = nw * (580 / 1200);
+      const x = Math.max(0, Math.min(1200 - nw, c.x - nw / 2));
+      const y = Math.max(0, Math.min(580 - nh, c.y - nh / 2));
+      state.vb = [x, y, nw, nh];
+      state.activeCamera = '';
+      applyViewBox();
       renderControls();
       renderMap();
+    }
+
+    let rafPending = false;
+    function scheduleMapRefresh() {
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        renderMap();
+      });
     }
 
     function showInspector(badge, title, body, meta, source) {
@@ -2856,65 +2923,24 @@
         });
       });
 
-      // 5) Hotspots (Chokepoints + Conflict Flashpoints) — also register their label boxes for collision avoidance
+      // 5) Hotspots (Chokepoints + Conflict Flashpoints) — SVG markers only; crisp screen-pixel labels rendered in #htmlLabelsLayer!
       let hsHtml = '';
-      const placedBoxes = [];
-      function estimateTextBox(text, cx, cy, fz) {
-        let units = 0;
-        for (const ch of text) units += (ch.charCodeAt(0) > 255 ? 1.05 : 0.62);
-        const w = Math.max(fz * 1.6, units * fz);
-        const h = fz * 1.28;
-        const padX = fz * 0.45;
-        const padY = fz * 0.28;
-        return { x1: cx - w / 2 - padX, x2: cx + w / 2 + padX, y1: cy - h * 0.82 - padY, y2: cy + h * 0.25 + padY };
-      }
-      function collides(box) {
-        for (const b of placedBoxes) {
-          if (box.x1 < b.x2 && box.x2 > b.x1 && box.y1 < b.y2 && box.y2 > b.y1) return true;
-        }
-        return false;
-      }
-
-      const fSize = Math.max(1.6, 11.2 * zoomScale);
-      const [vx, vy, vw, vh] = state.vb;
-      const inView = (x, y) => x >= vx - vw * 0.05 && x <= vx + vw * 1.05 && y >= vy - vh * 0.05 && y <= vy + vh * 1.05;
-
       if (state.ovTrade) {
-        const dS = Math.max(1.4, 6.2 * zoomScale);
-        hsHtml += CHOKEPOINTS.map(cp => {
-          const ly = cp.xy[1] - dS - fSize * 0.35;
-          const lbl = t(cp.label);
-          let showTxt = false;
-          if (inView(cp.xy[0], cp.xy[1])) {
-            const box = estimateTextBox(lbl, cp.xy[0], ly, fSize);
-            if (!collides(box)) { placedBoxes.push(box); showTxt = true; }
-          }
-          return `
-            <g class="map-hotspot" data-cp="${cp.id}">
-              <polygon points="${cp.xy[0]},${cp.xy[1]-dS} ${cp.xy[0]+dS},${cp.xy[1]} ${cp.xy[0]},${cp.xy[1]+dS} ${cp.xy[0]-dS},${cp.xy[1]}" fill="#f59e0b" stroke="#000" stroke-width="${(0.8 * zoomScale).toFixed(2)}" />
-              ${showTxt ? `<text x="${cp.xy[0]}" y="${ly.toFixed(2)}" text-anchor="middle" font-size="${fSize.toFixed(2)}" font-weight="700" fill="var(--foreground)" stroke="var(--background)" stroke-width="${(fSize * 0.28).toFixed(2)}" paint-order="stroke">${lbl}</text>` : ''}
-            </g>
-          `;
-        }).join('');
+        const dS = Math.max(0.8, 5.8 * zoomScale);
+        hsHtml += CHOKEPOINTS.map(cp => `
+          <g class="map-hotspot" data-cp="${cp.id}">
+            <polygon points="${cp.xy[0]},${cp.xy[1]-dS} ${cp.xy[0]+dS},${cp.xy[1]} ${cp.xy[0]},${cp.xy[1]+dS} ${cp.xy[0]-dS},${cp.xy[1]}" fill="#f59e0b" stroke="#000" stroke-width="${(0.8 * zoomScale).toFixed(2)}" />
+          </g>
+        `).join('');
       }
       if (state.ovConflict) {
-        const tri = Math.max(1.4, 6.4 * zoomScale);
-        hsHtml += FLASHPOINTS.map(fp => {
-          const ly = fp.xy[1] - tri - fSize * 0.35;
-          const lbl = t(fp.label);
-          let showTxt = false;
-          if (inView(fp.xy[0], fp.xy[1])) {
-            const box = estimateTextBox(lbl, fp.xy[0], ly, fSize);
-            if (!collides(box)) { placedBoxes.push(box); showTxt = true; }
-          }
-          return `
-            <g class="map-hotspot" data-fp="${fp.id}">
-              <circle class="pulse-ring" cx="${fp.xy[0]}" cy="${fp.xy[1]}" r="${(tri * 1.4).toFixed(2)}" fill="none" stroke="#ef4444" stroke-width="${(1.2 * zoomScale).toFixed(2)}" />
-              <polygon points="${fp.xy[0]},${fp.xy[1]-tri} ${fp.xy[0]+tri},${fp.xy[1]+tri*0.85} ${fp.xy[0]-tri},${fp.xy[1]+tri*0.85}" fill="#ef4444" stroke="#fff" stroke-width="${(0.8 * zoomScale).toFixed(2)}" />
-              ${showTxt ? `<text x="${fp.xy[0]}" y="${ly.toFixed(2)}" text-anchor="middle" font-size="${fSize.toFixed(2)}" font-weight="700" fill="#ef4444" stroke="var(--background)" stroke-width="${(fSize * 0.28).toFixed(2)}" paint-order="stroke">${lbl}</text>` : ''}
-            </g>
-          `;
-        }).join('');
+        const tri = Math.max(0.8, 6.0 * zoomScale);
+        hsHtml += FLASHPOINTS.map(fp => `
+          <g class="map-hotspot" data-fp="${fp.id}">
+            <circle class="pulse-ring" cx="${fp.xy[0]}" cy="${fp.xy[1]}" r="${(tri * 1.4).toFixed(2)}" fill="none" stroke="#ef4444" stroke-width="${(1.1 * zoomScale).toFixed(2)}" />
+            <polygon points="${fp.xy[0]},${fp.xy[1]-tri} ${fp.xy[0]+tri},${fp.xy[1]+tri*0.85} ${fp.xy[0]-tri},${fp.xy[1]+tri*0.85}" fill="#ef4444" stroke="#fff" stroke-width="${(0.8 * zoomScale).toFixed(2)}" />
+          </g>
+        `).join('');
       }
       hLayer.innerHTML = hsHtml;
 
@@ -2929,55 +2955,109 @@
         showInspector(t(['Conflict Flashpoint','衝突熱點']), t(fp.title), t(fp.body), t(fp.meta), t(fp.source));
       }));
 
-      // 6) Constant Screen-Size Labels with 2D Bounding-Box Collision Avoidance (Zero Overlaps at Any Zoom!)
-      if (state.showLabels) {
-        const lblSize = Math.max(1.6, 11.0 * zoomScale);
-        const candidates = COUNTRIES
-          .filter(c => (c.id === selId || isHighlighted(c)) && inView(c.x, c.y))
-          .sort((a, b) => {
-            if (a.id === selId) return -1;
-            if (b.id === selId) return 1;
-            if (a.isDeep !== b.isDeep) return a.isDeep ? -1 : 1;
-            return (b.pop || 0) - (a.pop || 0);
-          });
+      lLayer.innerHTML = '';
+      renderHtmlLabels();
+    }
 
-        const labelEls = [];
-        for (const c of candidates) {
-          const isSel = c.id === selId;
-          const fz = isSel ? lblSize * 1.15 : lblSize;
-          const text = t(c.name);
-          const baseY = c.y + (c.isPin ? -pinR - fz * 0.35 : fz * 0.35);
-          const offsets = c.isPin
-            ? [[0, 0], [0, pinR * 2 + fz * 1.25], [pinR + fz * 1.6, fz * 0.35]]
-            : [[0, 0], [0, -fz * 1.15], [0, fz * 1.15]];
+    // 6) Google Maps-Style Screen-Space HTML Labels (TRUE CSS 11px pixels — immune to Chrome SVG font clamping, mathematically ZERO overlaps!)
+    function renderHtmlLabels() {
+      const container = document.getElementById('htmlLabelsLayer');
+      if (!state.showLabels) { container.innerHTML = ''; return; }
 
-          let chosen = null;
-          for (const [ox, oy] of offsets) {
-            const tx = c.x + ox;
-            const ty = baseY + oy;
-            const box = estimateTextBox(text, tx, ty, fz);
-            if (isSel || !collides(box)) {
-              placedBoxes.push(box);
-              chosen = { tx, ty };
-              break;
-            }
-          }
-          if (chosen) {
-            labelEls.push(
-              `<text x="${chosen.tx.toFixed(2)}" y="${chosen.ty.toFixed(2)}" text-anchor="middle" font-size="${fz.toFixed(2)}" font-weight="${isSel ? '800' : '600'}" fill="var(--foreground)" stroke="var(--background)" stroke-width="${(fz * 0.28).toFixed(2)}" paint-order="stroke">${text}</text>`
-            );
+      const svg = document.getElementById('worldMap');
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const [vx, vy, vw, vh] = state.vb;
+      const toScreenX = x => ((x - vx) / vw) * rect.width;
+      const toScreenY = y => ((y - vy) / vh) * rect.height;
+
+      const placed = [];
+      function textBoxPx(text, px, py, fontPx) {
+        let units = 0;
+        for (const ch of text) units += (ch.charCodeAt(0) > 255 ? 1.06 : 0.62);
+        const w = Math.max(20, units * fontPx);
+        const h = fontPx + 5;
+        const padX = 7, padY = 4;
+        return { x1: px - w / 2 - padX, x2: px + w / 2 + padX, y1: py - h / 2 - padY, y2: py + h / 2 + padY };
+      }
+      function hits(box) {
+        for (const b of placed) {
+          if (box.x1 < b.x2 && box.x2 > b.x1 && box.y1 < b.y2 && box.y2 > b.y1) return true;
+        }
+        return false;
+      }
+
+      const items = [];
+      const selId = state.selectedCountryId;
+
+      // Priority A: Selected country label ALWAYS placed first
+      const selC = byId[selId];
+      if (selC) {
+        const px = toScreenX(selC.x), py = toScreenY(selC.y) - (selC.isPin ? 14 : 0);
+        if (px >= -20 && px <= rect.width + 20 && py >= -15 && py <= rect.height + 15) {
+          const txt = t(selC.name);
+          const box = textBoxPx(txt, px, py, 12.5);
+          placed.push(box);
+          items.push(`<span style="position:absolute;left:${px.toFixed(1)}px;top:${py.toFixed(1)}px;transform:translate(-50%,-50%);font-size:12px;font-weight:800;line-height:1.1;white-space:nowrap;padding:1px 5px;border-radius:4px;background:var(--primary);color:var(--primary-foreground);box-shadow:0 1px 4px rgba(0,0,0,0.45);">${txt}</span>`);
+        }
+      }
+
+      // Priority B: Active Conflict Flashpoint & Chokepoint labels
+      if (state.ovConflict) {
+        for (const fp of FLASHPOINTS) {
+          const px = toScreenX(fp.xy[0]), py = toScreenY(fp.xy[1]) - 15;
+          if (px < 10 || px > rect.width - 10 || py < 10 || py > rect.height - 10) continue;
+          const txt = t(fp.label);
+          const box = textBoxPx(txt, px, py, 11);
+          if (!hits(box)) {
+            placed.push(box);
+            items.push(`<span style="position:absolute;left:${px.toFixed(1)}px;top:${py.toFixed(1)}px;transform:translate(-50%,-50%);font-size:11px;font-weight:700;line-height:1.1;white-space:nowrap;color:#ef4444;text-shadow:-1px -1px 0 var(--background),1px -1px 0 var(--background),-1px 1px 0 var(--background),1px 1px 0 var(--background);">${txt}</span>`);
           }
         }
-        lLayer.innerHTML = labelEls.join('');
-      } else {
-        lLayer.innerHTML = '';
       }
+      if (state.ovTrade) {
+        for (const cp of CHOKEPOINTS) {
+          const px = toScreenX(cp.xy[0]), py = toScreenY(cp.xy[1]) - 14;
+          if (px < 10 || px > rect.width - 10 || py < 10 || py > rect.height - 10) continue;
+          const txt = t(cp.label);
+          const box = textBoxPx(txt, px, py, 11);
+          if (!hits(box)) {
+            placed.push(box);
+            items.push(`<span style="position:absolute;left:${px.toFixed(1)}px;top:${py.toFixed(1)}px;transform:translate(-50%,-50%);font-size:11px;font-weight:700;line-height:1.1;white-space:nowrap;color:#f59e0b;text-shadow:-1px -1px 0 var(--background),1px -1px 0 var(--background),-1px 1px 0 var(--background),1px 1px 0 var(--background);">${txt}</span>`);
+          }
+        }
+      }
+
+      // Priority C: All visible countries sorted by Deep-51 first, then population
+      const candidates = COUNTRIES
+        .filter(c => c.id !== selId && isHighlighted(c))
+        .sort((a, b) => (b.isDeep - a.isDeep) || ((b.pop || 0) - (a.pop || 0)));
+
+      for (const c of candidates) {
+        const px = toScreenX(c.x);
+        const baseY = toScreenY(c.y) - (c.isPin ? 12 : 0);
+        if (px < 16 || px > rect.width - 16 || baseY < 10 || baseY > rect.height - 10) continue;
+        const txt = t(c.name);
+        const offsets = c.isPin ? [[0, 0], [0, 24]] : [[0, 0], [0, -15], [0, 15]];
+        for (const [ox, oy] of offsets) {
+          const lx = px + ox, ly = baseY + oy;
+          const box = textBoxPx(txt, lx, ly, 11);
+          if (!hits(box)) {
+            placed.push(box);
+            items.push(`<span style="position:absolute;left:${lx.toFixed(1)}px;top:${ly.toFixed(1)}px;transform:translate(-50%,-50%);font-size:11px;font-weight:600;line-height:1.1;white-space:nowrap;color:var(--foreground);text-shadow:-1px -1px 0 var(--background),1px -1px 0 var(--background),-1px 1px 0 var(--background),1px 1px 0 var(--background),0 0 4px var(--background);">${txt}</span>`);
+            break;
+          }
+        }
+      }
+
+      container.innerHTML = items.join('');
     }
 
     function renderRibbon() {
       const ribbon = document.getElementById('countryRibbon');
       const filtered = COUNTRIES.filter(isHighlighted).sort((a, b) => (b.isDeep - a.isDeep) || a.name[0].localeCompare(b.name[0]));
-      const list = (filtered.length ? filtered : COUNTRIES).slice(0, 60);
+      const list = (filtered.length ? filtered : COUNTRIES);
       ribbon.innerHTML = list.map(c => `
         <button type="button" data-country="${c.id}" class="px-2 py-1 rounded-md text-xs whitespace-nowrap border transition-colors ${
           c.id === state.selectedCountryId
@@ -2996,6 +3076,7 @@
       document.getElementById('dossierCode').textContent = c.id;
       document.getElementById('dossierRegion').textContent = t(c.region);
       document.getElementById('dossierName').textContent = t(c.name);
+      document.getElementById('locateBtn').textContent = state.lang === 'zh' ? '⌖ 定位' : '⌖ Locate';
 
       const tb = document.getElementById('dossierTierBadge');
       tb.textContent = c.isDeep ? t(UI.deepBadge) : t(UI.baseBadge);
@@ -3243,15 +3324,29 @@
       ];
       state.activeCamera = '';
       applyViewBox();
+      renderHtmlLabels();
     });
     viewport.addEventListener('pointerup', () => { if (dragging) { dragging = false; viewport.classList.remove('dragging'); renderMap(); } });
     viewport.addEventListener('pointercancel', () => { if (dragging) { dragging = false; viewport.classList.remove('dragging'); renderMap(); } });
 
+    // Google Maps-style smooth trackpad & mouse wheel zoom centered on cursor
     viewport.addEventListener('wheel', e => {
       e.preventDefault();
       const rect = viewport.getBoundingClientRect();
-      zoomBy(e.deltaY > 0 ? 1.18 : 0.84, (e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
+      const clamped = Math.max(-80, Math.min(80, e.deltaY));
+      const factor = Math.exp(clamped * 0.0028);
+      zoomBy(factor, (e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
     }, { passive: false });
+
+    // Double-click to smoothly zoom in 2x like Google Maps
+    viewport.addEventListener('dblclick', e => {
+      if (e.target.closest('#mapInspector')) return;
+      const rect = viewport.getBoundingClientRect();
+      zoomBy(0.5, (e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
+    });
+
+    window.addEventListener('resize', () => renderHtmlLabels());
+    document.getElementById('locateBtn').addEventListener('click', () => flyToCountry(state.selectedCountryId));
 
     document.getElementById('zoomInBtn').addEventListener('click', () => zoomBy(0.74));
     document.getElementById('zoomOutBtn').addEventListener('click', () => zoomBy(1.34));
