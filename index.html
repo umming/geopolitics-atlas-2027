@@ -218,14 +218,14 @@
           </div>
 
           <!-- Row 3: Camera Region Presets -->
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar" id="cameraBar"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1 min-w-0" id="cameraBar"></div>
             <span id="visibleCount" class="font-mono text-xs text-[var(--muted-foreground)] shrink-0"></span>
           </div>
         </div>
 
         <!-- SVG World Map Viewport -->
-        <div id="mapViewport" class="relative w-full overflow-hidden bg-[var(--background)]">
+        <div id="mapViewport" class="relative w-full min-h-[300px] sm:min-h-0 flex items-center justify-center overflow-hidden bg-[var(--background)]">
           <svg id="worldMap" viewBox="0 0 1200 580" class="w-full h-auto block select-none" role="img" aria-label="Full-world interactive choropleth and diplomacy map">
             <rect x="0" y="0" width="1200" height="580" fill="var(--background)" />
             <g stroke="var(--border)" stroke-width="0.5" stroke-dasharray="3,6" opacity="0.32">
@@ -256,13 +256,13 @@
           </div>
 
           <!-- In-Map Corner Legend (Always readable while viewing the map!) -->
-          <div id="inMapLegendWrap" class="absolute bottom-2.5 left-2.5 z-20 max-w-[260px] sm:max-w-xs">
+          <div id="inMapLegendWrap" class="absolute bottom-2.5 left-2.5 z-20 max-w-[230px] sm:max-w-xs">
             <div class="bg-[var(--card)]/95 backdrop-blur-sm border border-[var(--border)] rounded-lg shadow-lg text-xs overflow-hidden">
               <button id="legendToggleBtn" type="button" aria-expanded="true" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 font-semibold text-[var(--foreground)] hover:bg-[var(--secondary)]/60">
                 <span id="legendTitle"></span>
                 <span id="legendChevron" class="text-[var(--muted-foreground)]">▾</span>
               </button>
-              <div id="legendBody" class="px-2.5 pb-2 pt-1 border-t border-[var(--card-border)] space-y-1.5 max-h-48 overflow-y-auto">
+              <div id="legendBody" class="px-2.5 pb-2 pt-1 border-t border-[var(--card-border)] space-y-1.5 max-h-28 sm:max-h-48 overflow-y-auto">
                 <div id="colorLegend" class="flex flex-wrap gap-x-2.5 gap-y-1"></div>
                 <div id="lineLegend" class="flex flex-wrap gap-x-2.5 gap-y-1 pt-1 border-t border-[var(--card-border)] text-[var(--muted-foreground)]"></div>
               </div>
@@ -3298,12 +3298,16 @@
     function renderHtmlLabels() {
       const container = document.getElementById('htmlLabelsLayer');
       if (!state.showLabels) { container.innerHTML = ''; return; }
-      const rect = document.getElementById('worldMap').getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
+      const mapRect = document.getElementById('worldMap').getBoundingClientRect();
+      const vpRect = document.getElementById('mapViewport').getBoundingClientRect();
+      if (!mapRect.width || !mapRect.height) return;
 
+      const offX = mapRect.left - vpRect.left;
+      const offY = mapRect.top - vpRect.top;
       const [vx, vy, vw, vh] = state.vb;
-      const toSX = x => ((x - vx) / vw) * rect.width;
-      const toSY = y => ((y - vy) / vh) * rect.height;
+      const toSX = x => offX + ((x - vx) / vw) * mapRect.width;
+      const toSY = y => offY + ((y - vy) / vh) * mapRect.height;
+      const rect = { width: vpRect.width, height: vpRect.height };
 
       const placed = [];
       function textBoxPx(text, px, py, fontPx) {
@@ -3653,7 +3657,7 @@
         viewport.classList.add('dragging');
       }
       if (!didDrag) return;
-      const rect = viewport.getBoundingClientRect();
+      const rect = document.getElementById('worldMap').getBoundingClientRect();
       const dx = (e.clientX - dragStart.x) * (vbStart[2] / rect.width);
       const dy = (e.clientY - dragStart.y) * (vbStart[3] / rect.height);
       state.vb = [
@@ -3688,15 +3692,19 @@
     // Smooth Google Maps-style cursor-anchored wheel zoom
     viewport.addEventListener('wheel', e => {
       e.preventDefault();
-      const rect = viewport.getBoundingClientRect();
+      const rect = document.getElementById('worldMap').getBoundingClientRect();
       const clamped = Math.max(-80, Math.min(80, e.deltaY));
-      zoomBy(Math.exp(clamped * 0.0028), (e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
+      const fx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const fy = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+      zoomBy(Math.exp(clamped * 0.0028), fx, fy);
     }, { passive: false });
 
     viewport.addEventListener('dblclick', e => {
       if (e.target.closest('#mapInspector, #issueDrawer, #inMapLegendWrap')) return;
-      const rect = viewport.getBoundingClientRect();
-      zoomBy(0.5, (e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
+      const rect = document.getElementById('worldMap').getBoundingClientRect();
+      const fx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const fy = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+      zoomBy(0.5, fx, fy);
     });
 
     // Zoom buttons centre on selected country! (Fix #2)
@@ -3708,13 +3716,14 @@
     document.getElementById('mobZoomOut').addEventListener('click', () => zoomOnSelected(1.42));
     document.getElementById('mobCentre').addEventListener('click', () => flyToCountry(state.selectedCountryId));
 
-    // In-map legend toggle
-    document.getElementById('legendToggleBtn').addEventListener('click', () => {
-      state.legendOpen = !state.legendOpen;
+    // In-map legend toggle & responsive mobile auto-collapse
+    function setLegendOpen(open) {
+      state.legendOpen = open;
       document.getElementById('legendBody').classList.toggle('hidden', !state.legendOpen);
       document.getElementById('legendChevron').textContent = state.legendOpen ? '▾' : '▸';
       document.getElementById('legendToggleBtn').setAttribute('aria-expanded', String(state.legendOpen));
-    });
+    }
+    document.getElementById('legendToggleBtn').addEventListener('click', () => setLegendOpen(!state.legendOpen));
 
     // Mobile collapsible controls + bottom sheet
     document.getElementById('mobileControlsToggle').addEventListener('click', () => {
@@ -3825,7 +3834,15 @@
       renderAll();
     });
 
-    window.addEventListener('resize', () => renderHtmlLabels());
+    let lastWasMobile = window.innerWidth < 640;
+    window.addEventListener('resize', () => {
+      const isMob = window.innerWidth < 640;
+      if (isMob !== lastWasMobile) {
+        lastWasMobile = isMob;
+        setLegendOpen(!isMob);
+      }
+      renderHtmlLabels();
+    });
 
     // Light/Dark Theme Toggle
     const themeBtn = document.getElementById('themeToggleBtn');
@@ -3852,13 +3869,8 @@
       syncThemeBtn();
     }
 
-    // Collapse legend by default on very narrow phone screens (< 640px)
-    if (window.innerWidth < 640) {
-      state.legendOpen = false;
-      document.getElementById('legendBody').classList.add('hidden');
-      document.getElementById('legendChevron').textContent = '▸';
-      document.getElementById('legendToggleBtn').setAttribute('aria-expanded', 'false');
-    }
+    // Collapse legend by default on narrow phone screens (< 640px)
+    setLegendOpen(window.innerWidth >= 640);
 
     applyViewBox();
     renderAll();
