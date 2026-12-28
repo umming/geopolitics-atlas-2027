@@ -1,0 +1,37 @@
+name: Update Multilingual World News Feed
+
+on:
+  schedule:
+    # Runs every 30 minutes (honestly labelled in the Atlas UI)
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-news:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch multilingual RSS wires and build news_feed.json
+        run: python3 scripts/update_news.py
+
+      - name: Commit updated news_feed.json if changed
+        run: |
+          git config user.name "atlas-news-bot[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet news_feed.json; then
+            git add news_feed.json
+            git commit -m "chore(news): periodic 30-min multilingual wire update"
+            git push
+          else
+            echo "No changes in news_feed.json"
+          fi
